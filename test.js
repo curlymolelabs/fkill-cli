@@ -6,6 +6,7 @@ import delay from 'delay';
 import noopProcess from 'noop-process';
 import {processExists} from 'process-exists';
 import getPort from 'get-port';
+import {filterAndSortProcesses} from './interactive.js';
 
 const noopProcessKilled = async (t, pid) => {
 	// Ensure the noop process has time to exit
@@ -55,6 +56,18 @@ test('force killing process at unused port throws error', async t => {
 test('silently force killing process at unused port exits with code 0', async t => {
 	const {exitCode} = await execa('./cli.js', ['--force', '--silent', ':1337']);
 	t.is(exitCode, 0);
+});
+
+test('interactive smart mode hides login shell processes', t => {
+	const processes = [
+		{name: '-zsh', pid: 1, ports: []},
+		{name: 'node', pid: 2, ports: []},
+		{name: '-bash', pid: 3, ports: []},
+		{name: '-fish', pid: 4, ports: []},
+	];
+	const searcher = {search: () => []};
+
+	t.deepEqual(filterAndSortProcesses(processes, '', searcher, {}).map(process_ => process_.name), ['node']);
 });
 
 // Case-sensitivity tests only work on Unix-like systems

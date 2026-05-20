@@ -93,6 +93,11 @@ const isHelperProcess = process_ => process_.name.endsWith('-helper')
 	|| process_.name.endsWith('Helper')
 	|| process_.name.endsWith('HelperApp');
 
+const loginShellProcesses = new Set(['-bash', '-fish', '-ksh', '-sh', '-tcsh', '-zsh']);
+const isLoginShellProcess = process_ => loginShellProcesses.has(process_.name);
+
+const isSmartModeHiddenProcess = process_ => isHelperProcess(process_) || isLoginShellProcess(process_);
+
 const renderPercentage = percents => {
 	const digits = Math.floor(percents * 10).toString().padStart(2, '0');
 	const whole = digits.slice(0, -1);
@@ -151,8 +156,8 @@ const searchProcessesByName = (processes, term, searcher, flags = {}) => {
 	return [...exactMatches, ...startsWithMatches, ...containsMatches, ...fuzzyResults];
 };
 
-const filterAndSortProcesses = (processes, term, searcher, flags) => {
-	const filtered = processes.filter(process_ => !isHelperProcess(process_));
+export const filterAndSortProcesses = (processes, term, searcher, flags) => {
+	const filtered = processes.filter(process_ => !isSmartModeHiddenProcess(process_));
 
 	// No search term: show all sorted by performance
 	if (!term) {
